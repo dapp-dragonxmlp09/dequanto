@@ -6,16 +6,16 @@ import { Etherscan } from './Etherscan';
 import { Polyscan } from './Polyscan';
 import { XDaiscan } from '@dequanto/chains/xdai/XDaiscan';
 import { $config } from '@dequanto/utils/$config';
-import { BlockChainExplorerFactory, IBlockChainExplorerFactoryParams } from './BlockChainExplorerFactory';
+import { BlockchainExplorerFactory, IBlockchainExplorerFactoryParams } from './BlockchainExplorerFactory';
 import { Evmscan } from './Evmscan';
-import { IBlockChainExplorer } from './IBlockChainExplorer';
+import { IBlockchainExplorer } from './IBlockchainExplorer';
 import { Constructor } from '@dequanto/utils/types';
 
-export namespace BlockChainExplorerProvider {
+export namespace BlockchainExplorerProvider {
 
-    const registry = {} as Record<TPlatform, IBlockChainExplorer | Constructor<IBlockChainExplorer>>;
+    const registry = {} as Record<TPlatform, IBlockchainExplorer | Constructor<IBlockchainExplorer>>;
 
-    export function get (platform: TPlatform): IBlockChainExplorer {
+    export function get (platform: TPlatform): IBlockchainExplorer {
         switch (platform) {
             case 'bsc':
                 return di.resolve(Bscscan, 'bsc');
@@ -46,12 +46,12 @@ export namespace BlockChainExplorerProvider {
         }
     }
 
-    export function register (platform: TPlatform, explorer: IBlockChainExplorer | Constructor<IBlockChainExplorer>) {
+    export function register (platform: TPlatform, explorer: IBlockchainExplorer | Constructor<IBlockchainExplorer>) {
         registry[platform] = explorer;
     }
 
-    export function create(options: IBlockChainExplorerFactoryParams) {
-        return BlockChainExplorerFactory.create(options);
+    export function create(options: IBlockchainExplorerFactoryParams) {
+        return BlockchainExplorerFactory.create(options);
     }
 }
 

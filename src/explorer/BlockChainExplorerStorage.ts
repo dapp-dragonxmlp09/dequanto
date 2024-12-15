@@ -4,12 +4,12 @@ import { $require } from '@dequanto/utils/$require';
 
 
 
-import { IBlockChainExplorer, IBlockChainTransferEvent } from './IBlockChainExplorer';
+import { IBlockchainExplorer, IBlockchainTransferEvent } from './IBlockchainExplorer';
 import { $address } from '@dequanto/utils/$address';
 import { TEth } from '@dequanto/models/TEth';
 
-export class BlockChainExplorerStorage implements IBlockChainExplorer {
-    localDb: IContractDetails[];
+export class BlockchainExplorerStorage implements IBlockchainExplorer {
+    inMemoryDb: IContractDetails[];
 
     protected contracts = {} as {
         [ address: TAddress ]: {
@@ -63,12 +63,12 @@ export class BlockChainExplorerStorage implements IBlockChainExplorer {
     }
     registerAbi(abis: { name: any; address: any; abi: any; }[]) {
         abis.forEach(x => {
-            let fromDb = this.localDb.find(current => $address.eq(current.address, x.address));
+            let fromDb = this.inMemoryDb.find(current => $address.eq(current.address, x.address));
             if (fromDb != null) {
                 fromDb.abi = x.abi;
                 return;
             }
-            this.localDb.push(x);
+            this.inMemoryDb.push(x);
         });
     }
 
@@ -114,10 +114,10 @@ export class BlockChainExplorerStorage implements IBlockChainExplorer {
     getInternalTransactionsAll(address: string): Promise<TEth.Tx[]> {
         throw new Error('Method not implemented.');
     }
-    getErc20Transfers(address: string, fromBlockNumber?: number): Promise<IBlockChainTransferEvent[]> {
+    getErc20Transfers(address: string, fromBlockNumber?: number): Promise<IBlockchainTransferEvent[]> {
         throw new Error('Method not implemented.');
     }
-    getErc20TransfersAll(address: string, fromBlockNumber?: number): Promise<IBlockChainTransferEvent[]> {
+    getErc20TransfersAll(address: string, fromBlockNumber?: number): Promise<IBlockchainTransferEvent[]> {
         throw new Error('Method not implemented.');
     }
 

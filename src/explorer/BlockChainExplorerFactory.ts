@@ -1,6 +1,6 @@
 import alot from 'alot';
 import memd from 'memd';
-import { IBlockChainExplorer, IBlockChainTransferEvent } from './IBlockChainExplorer';
+import { IBlockchainExplorer, IBlockchainTransferEvent } from './IBlockchainExplorer';
 import { IContractDetails } from '@dequanto/models/IContractDetails';
 import { Web3Client } from '@dequanto/clients/Web3Client';
 import { TAddress } from '@dequanto/models/TAddress';
@@ -21,16 +21,16 @@ import { $http } from '@dequanto/utils/$http';
 import { IVerifier } from './verifiers/IVerifier';
 import { FsHtmlVerifier } from './verifiers/FsHtmlVerifier';
 
-export interface IBlockChainExplorerFactoryParams {
+export interface IBlockchainExplorerFactoryParams {
 
     platform?: string
     ABI_CACHE?: string
     CONTRACTS?: IContractDetails[]
     getWeb3?: (platform?: TPlatform) => Web3Client
-    getConfig?: (platform?: TPlatform) => IBlockChainExplorerConfig
+    getConfig?: (platform?: TPlatform) => IBlockchainExplorerConfig
 }
 
-export interface IBlockChainExplorerConfig {
+export interface IBlockchainExplorerConfig {
     key: string
     api?: string
     host: string
@@ -43,7 +43,7 @@ export interface IBlockChainExplorerConfig {
     }[]
 }
 
-export namespace BlockChainExplorerFactory {
+export namespace BlockchainExplorerFactory {
 
 
     type TxFilter = {
@@ -53,16 +53,16 @@ export namespace BlockChainExplorerFactory {
         sort?: 'asc' | 'desc'
     }
 
-    export function create (opts: IBlockChainExplorerFactoryParams): Constructor<IBlockChainExplorer> {
+    export function create (opts: IBlockchainExplorerFactoryParams): Constructor<IBlockchainExplorer> {
 
         const client = new HttpClient();
 
         opts = ensureDefaults(opts);
 
-        return class implements IBlockChainExplorer {
+        return class implements IBlockchainExplorer {
 
-            localDb: IContractDetails[] = opts.CONTRACTS
-            config: IBlockChainExplorerConfig;
+            inMemoryDb: IContractDetails[] = opts.CONTRACTS
+            config: IBlockchainExplorerConfig;
             fsVerification: IVerifier
 
             constructor (public platform?: TPlatform) {
@@ -72,13 +72,13 @@ export namespace BlockChainExplorerFactory {
                 if ($str.isNullOrWhiteSpace(opts.ABI_CACHE) === false) {
                     this.getContractAbi = memd.fn.memoize(this.getContractAbi, {
                         trackRef: true,
-                        persistance: new memd.FsTransport({
+                        persistence: new memd.FsTransport({
                             path: opts.ABI_CACHE
                         })
                     });
                     this.getContractSource = memd.fn.memoize(this.getContractSource, {
                         trackRef: true,
-                        persistance: new memd.FsTransport({
+                        persistence: new memd.FsTransport({
                             path: opts.ABI_CACHE.replace('.json', '-source.json')
                         })
                     });
@@ -91,12 +91,13 @@ export namespace BlockChainExplorerFactory {
             async getContractMeta (q: string): Promise<IContractDetails> {
 
                 q = q.toLowerCase();
-                let info = this.localDb.find(x => $address.eq(x.address, q) || x.name?.toLowerCase() === q);
+                let info = this.inMemoryDb.find(x => $address.eq(x.address, q) || x.name?.toLowerCase() === q);
                 return info;
             }
 
             async getContractCreation(address: TAddress): Promise<{ creator: TAddress, txHash: TEth.Hex }> {
-                let url = `${this.config.host}/api?module=contract&action=getcontractcreation&contractaddresses=${address}&apikey=${this.config.key}`;
+                let apiUrl = this.config.api ?? `${this.config.host}/api`;
+                let url = `${apiUrl}?module=contract&action=getcontractcreation&contractaddresses=${address}&apikey=${this.config.key}`;
                 let result = await client.get(url);
                 let json = Array.isArray(result) ? result[0] : result;
                 if (json == null) {
@@ -125,8 +126,8 @@ export namespace BlockChainExplorerFactory {
                     return { abi: info.abi, implementation: address }
                 }
 
-                $require.notEmpty(this.config.host, `Host is not configured`);
-                let url = `${this.config.host}/api?module=contract&action=getabi&address=${address}&apikey=${this.config.key}`;
+                let apiUrl = this.config.api ?? `${this.config.host}/api`;
+                let url = `${apiUrl}?module=contract&action=getabi&address=${address}&apikey=${this.config.key}`;
                 let abi: string;
 
                 try {
@@ -208,7 +209,7 @@ export namespace BlockChainExplorerFactory {
             }) {
                 await this.fsVerification.submitContractVerification(contractData);
 
-                let url = `${this.config.host}/api`;
+                let url = this.config.api ?? `${this.config.host}/api`;
                 let body = {
                     apikey: this.config.key,
                     module: 'contract',
@@ -229,7 +230,7 @@ export namespace BlockChainExplorerFactory {
             }
 
             async checkContractVerificationSubmission (submission: { guid }) {
-                let url = `${this.config.host}/api`;
+                let url = this.config.api ?? `${this.config.host}/api`;
                 let result = await client.get<string>(url, {
                     apikey: this.config.key,
                     module: "contract",
@@ -245,7 +246,7 @@ export namespace BlockChainExplorerFactory {
             }): Promise<string> {
                 await this.fsVerification.submitContractProxyVerification(contractData);
 
-                let url = `${this.config.host}/api`;
+                let url = this.config.api ?? `${this.config.host}/api`;
                 let guid = await client.post(url, {
                     body: {
                         apikey: this.config.key,
@@ -258,7 +259,7 @@ export namespace BlockChainExplorerFactory {
                 return guid;
             }
             async checkContractProxyVerificationSubmission(submission: { guid: any; }): Promise<string> {
-                let url = `${this.config.host}/api`;
+                let url = this.config.api ?? `${this.config.host}/api`;
                 let result = await client.get<string>(url, {
                     apikey: this.config.key,
                     module: "contract",
@@ -281,7 +282,8 @@ export namespace BlockChainExplorerFactory {
                 ContractName: string
                 ABI: string
             }> {
-                let url = `${this.config.host}/api?module=contract&action=getsourcecode&address=${address}&apikey=${this.config.key}`;
+                let apiUrl = this.config.api ?? `${this.config.host}/api`;
+                let url = `${apiUrl}?module=contract&action=getsourcecode&address=${address}&apikey=${this.config.key}`;
                 let result = await client.get(url);
                 let json = Array.isArray(result) ? result[0] : result;
 
@@ -366,8 +368,8 @@ export namespace BlockChainExplorerFactory {
             }
 
 
-            async getErc20Transfers (addr: TAddress, fromBlockNumber?: number): Promise<IBlockChainTransferEvent[]> {
-                let events: IBlockChainTransferEvent[] = await this.loadTxs('tokentx', addr, { fromBlockNumber });
+            async getErc20Transfers (addr: TAddress, fromBlockNumber?: number): Promise<IBlockchainTransferEvent[]> {
+                let events: IBlockchainTransferEvent[] = await this.loadTxs('tokentx', addr, { fromBlockNumber });
                 events.forEach(transfer => {
                     transfer.timeStamp = new Date((Number(transfer.timeStamp) * 1000))
                     transfer.value = BigInt(transfer.value);
@@ -376,8 +378,8 @@ export namespace BlockChainExplorerFactory {
                 });
                 return events;
             }
-            async getErc20TransfersAll (addr: TAddress, fromBlockNumber?: number): Promise<IBlockChainTransferEvent[]> {
-                let events = await this.loadTxsAll('tokentx', addr) as any as IBlockChainTransferEvent[];
+            async getErc20TransfersAll (addr: TAddress, fromBlockNumber?: number): Promise<IBlockchainTransferEvent[]> {
+                let events = await this.loadTxsAll('tokentx', addr) as any as IBlockchainTransferEvent[];
                 events.forEach(transfer => {
                     transfer.timeStamp = new Date((Number(transfer.timeStamp) * 1000))
                     transfer.value = BigInt(transfer.value);
@@ -414,7 +416,8 @@ export namespace BlockChainExplorerFactory {
                 size?: number,
                 sort?: 'asc' | 'desc'
             }) {
-                let url = `${this.config.host}/api?module=account&action=${type}&address=${address}&sort=${params.sort ?? 'desc'}&apikey=${this.config.key}`;
+                let apiUrl = this.config.api ?? `${this.config.host}/api`;
+                let url = `${apiUrl}?module=account&action=${type}&address=${address}&sort=${params.sort ?? 'desc'}&apikey=${this.config.key}`;
                 if (params.fromBlockNumber != null) {
                     url += `&startblock=${params.fromBlockNumber}`
                 }
@@ -450,12 +453,12 @@ export namespace BlockChainExplorerFactory {
 
             async registerAbi (abis: {name, address, abi}[]) {
                 abis.forEach(x => {
-                    let fromDb = this.localDb.find(current => $address.eq(current.address, x.address));
+                    let fromDb = this.inMemoryDb.find(current => $address.eq(current.address, x.address));
                     if (fromDb != null) {
                         fromDb.abi = x.abi;
                         return;
                     }
-                    this.localDb.push(x);
+                    this.inMemoryDb.push(x);
                 });
             }
         }
@@ -502,7 +505,7 @@ function hasMethod (abi: TAbiItem[], name: string) {
     return abi.some(item => item.type === 'function' && item.name === name);
 }
 
-function ensureDefaults (opts: IBlockChainExplorerFactoryParams) {
+function ensureDefaults (opts: IBlockchainExplorerFactoryParams) {
     opts ??= {};
 
     let hasNull = opts.ABI_CACHE == null
@@ -533,11 +536,7 @@ function ensureDefaults (opts: IBlockChainExplorerFactoryParams) {
                 ...(config ?? {})
             };
         }
-        return {
-            key: config?.key,
-            host: config?.host,
-            www: config?.www,
-        };
+        return config;
     };
     return opts;
 }

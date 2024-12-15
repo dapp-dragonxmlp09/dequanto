@@ -2,10 +2,11 @@ import { IContractDetails } from '@dequanto/models/IContractDetails';
 import { IAbiProvider } from './IAbiProvider';
 import { TEth } from '@dequanto/models/TEth';
 import { TAddress } from '@dequanto/models/TAddress';
+import { IVerifier } from './verifiers/IVerifier';
 
 
-export interface IBlockChainExplorer extends IAbiProvider {
-    localDb: IContractDetails[]
+export interface IBlockchainExplorer extends IAbiProvider, IVerifier {
+    inMemoryDb: IContractDetails[]
     getContractMeta(q: string): Promise<IContractDetails>;
     getContractCreation(address: TEth.Address): Promise<{ creator: TEth.Address, txHash: TEth.Hex }>;
     getContractAbi (address: TEth.Address, opts?: { implementation?: string }): Promise<{ abi: string, implementation: TEth.Address }>
@@ -49,13 +50,13 @@ export interface IBlockChainExplorer extends IAbiProvider {
     getInternalTransactions (address: TEth.Address, params?: { fromBlockNumber?: number, page?: number, size?: number }): Promise<TEth.TxLike[]>
     getInternalTransactionsAll (address: TEth.Address): Promise<TEth.TxLike[]>
 
-    getErc20Transfers(address: TEth.Address, fromBlockNumber?: number): Promise<IBlockChainTransferEvent[]>
-    getErc20TransfersAll(address: TEth.Address, fromBlockNumber?: number): Promise<IBlockChainTransferEvent[]>
+    getErc20Transfers(address: TEth.Address, fromBlockNumber?: number): Promise<IBlockchainTransferEvent[]>
+    getErc20TransfersAll(address: TEth.Address, fromBlockNumber?: number): Promise<IBlockchainTransferEvent[]>
 
     registerAbi (abis: {name, address, abi}[])
 }
 
-export interface IBlockChainTransferEvent {
+export interface IBlockchainTransferEvent {
     blockNumber: number,
     timeStamp: Date,
     hash: string
